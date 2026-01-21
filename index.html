@@ -146,7 +146,7 @@
 
                     try {
                         // Point to your PHP script
-                        const res = await fetch(`api.php?url=${encodeURIComponent(this.urlInput)}`);
+                        const res = await fetch(`https://iowaztlan.com/vellum/api.php?url=${encodeURIComponent(this.urlInput)}`);
                         const json = await res.json();
 
                         if (json.error) {
