@@ -1,9 +1,9 @@
-const CACHE_NAME = 'reader-v1';
+const CACHE_NAME = 'vellum-v1'; // Renamed cache to match app name
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './manifest.json',
-    'https://cdn.tailwindcss.com',
+    './styles.css',
     'https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js',
     'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap'
 ];
@@ -15,6 +15,7 @@ self.addEventListener('install', (event) => {
             return cache.addAll(ASSETS_TO_CACHE);
         })
     );
+    self.skipWaiting();
 });
 
 // Activate Event: Clean up old caches
@@ -30,11 +31,16 @@ self.addEventListener('activate', (event) => {
             );
         })
     );
+    self.clients.claim();
 });
 
 // Fetch Event: Network first, fall back to cache
 self.addEventListener('fetch', (event) => {
-    // Ignore API calls (let them fail naturally if offline, or be handled by app logic)
+    // Skip cross-origin requests like those from extensions
+    if (!event.request.url.startsWith('http')) {
+        return;
+    }
+
     if (event.request.url.includes('api.php')) {
         return;
     }
@@ -42,23 +48,16 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
         fetch(event.request)
             .then((response) => {
-                // Check if we received a valid response
                 if (!response || response.status !== 200 || response.type !== 'basic') {
                     return response;
                 }
-
-                // Clone the response
                 const responseToCache = response.clone();
-
-                // Cache the new response (Stale-while-revalidate strategy)
                 caches.open(CACHE_NAME).then((cache) => {
                     cache.put(event.request, responseToCache);
                 });
-
                 return response;
             })
             .catch(() => {
-                // If network fails, return from cache
                 return caches.match(event.request);
             })
     );
